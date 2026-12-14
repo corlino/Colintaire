@@ -52,6 +52,7 @@ export interface SubmitResponse {
 export type SubmitError =
   | 'BAD_REQUEST'
   | 'BAD_ALIAS'
+  | 'MIXED_ALIAS'
   | 'BLOCKED_ALIAS'
   | 'NOT_WON'
   | 'IMPLAUSIBLE_TIME'
@@ -61,25 +62,38 @@ export type SubmitError =
 
 // ---------------------------------------------------------------- alias
 
-/** What the alias box does as you type: capitals, letters and digits only, at most 5. */
+/** A valid name: 1–5 capitals (English or Russian, Ё included) and digits. */
+export const ALIAS_PATTERN = /^[A-Z0-9А-ЯЁ]{1,5}$/;
+
+/** What the name box does as you type: capitals, English or Russian letters and digits only, at most 5. */
 export function normalizeAlias(raw: string): string {
   return raw
+    .normalize('NFC') // a Й typed as И + breve becomes one letter
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
+    .replace(/[^A-Z0-9А-ЯЁ]/g, '')
     .slice(0, ALIAS_MAX);
 }
 
-/** Letter-lookalike digits, so "SH1T" is caught too. */
-const LOOKALIKE: Record<string, string> = { '0': 'O', '1': 'I', '3': 'E', '4': 'A', '5': 'S', '7': 'T', '8': 'B', '9': 'G' };
-/** Blocked anywhere in the alias. */
-const BLOCKED = ['FUCK', 'FUK', 'FCK', 'SHIT', 'CUNT', 'COCK', 'DICK', 'PUSSY', 'PUSSI', 'TWAT', 'WANK', 'SLUT', 'WHORE', 'BITCH', 'NIGG', 'NIGA', 'NIGR', 'FAG', 'KIKE', 'SPIC', 'CHINK', 'RAPE', 'NAZI', 'HITLR', 'KKK', 'PENIS', 'PORN', 'RETRD', 'TRANY', 'DYKE'];
-/** Short words blocked only as the whole alias or its start, so BASS and CLASS stay fine. */
-const BLOCKED_START = ['ASS', 'TITS', 'CUM', 'SEX', 'ANAL', 'BOOB'];
+/** Letter-lookalike digits, so "SH1T" and "П0ЛЕ"-style spellings are caught too. */
+const LOOKALIKE_LATIN: Record<string, string> = { '0': 'O', '1': 'I', '3': 'E', '4': 'A', '5': 'S', '7': 'T', '8': 'B', '9': 'G' };
+const LOOKALIKE_CYRILLIC: Record<string, string> = { '0': 'О', '3': 'З', '4': 'Ч', '6': 'Б' };
+/** Blocked anywhere in the name. Includes Russian swear words spelled in English letters. */
+const BLOCKED = [
+  'FUCK', 'FUK', 'FCK', 'SHIT', 'CUNT', 'COCK', 'DICK', 'PUSSY', 'PUSSI', 'TWAT', 'WANK', 'SLUT', 'WHORE', 'BITCH', 'NIGG', 'NIGA', 'NIGR', 'FAG', 'KIKE', 'SPIC', 'CHINK', 'RAPE', 'NAZI', 'HITLR', 'KKK', 'PENIS', 'PORN', 'RETRD', 'TRANY', 'DYKE',
+  'HUY', 'HUJ', 'XUY', 'PIZD', 'BLYA', 'BLJA', 'SUKA', 'SUKI', 'EBAL', 'EBAT', 'EBAN', 'EBLO', 'PIDOR', 'PIDAR', 'MUDAK', 'ZHOPA', 'GOVNO',
+  // Russian (owner request 2026-12-13)
+  'ХУЙ', 'ХУЕ', 'ХУЁ', 'ХУЯ', 'ПИЗД', 'ЕБАЛ', 'ЕБАН', 'ЕБАТ', 'ЕБЛ', 'ЕБУ', 'ЕБИ', 'ЁБ', 'БЛЯ', 'СУКА', 'СУКИ', 'СУЧ', 'МУДАК', 'МУДИЛ', 'ПИДОР', 'ПИДАР', 'ПИДР', 'ГОВН', 'ДЕРЬМ', 'ЖОПА', 'ЖОПУ', 'ШЛЮХ', 'ГАНДО', 'ЗАЛУП', 'МАНДА', 'ДРОЧ', 'ЧМО',
+];
+/** Short words blocked only as the whole name or its start, so BASS, CLASS and ГЛЕБ stay fine. */
+const BLOCKED_START = ['ASS', 'TITS', 'CUM', 'SEX', 'ANAL', 'BOOB', 'ЕБ'];
 
-export function aliasProblem(alias: string): 'BAD_ALIAS' | 'BLOCKED_ALIAS' | null {
-  if (!/^[A-Z0-9]{1,5}$/.test(alias)) return 'BAD_ALIAS';
-  const plain = alias.replace(/[0-9]/g, (d) => LOOKALIKE[d] ?? d);
-  return BLOCKED.some((w) => plain.includes(w)) || BLOCKED_START.some((w) => plain.startsWith(w)) ? 'BLOCKED_ALIAS' : null;
+export function aliasProblem(alias: string): 'BAD_ALIAS' | 'MIXED_ALIAS' | 'BLOCKED_ALIAS' | null {
+  if (!ALIAS_PATTERN.test(alias)) return 'BAD_ALIAS';
+  // Cyrillic С, О, А, Е, Р look like English letters: a mixed name could pass for someone else's.
+  if (/[A-Z]/.test(alias) && /[А-ЯЁ]/.test(alias)) return 'MIXED_ALIAS';
+  const spellings = [LOOKALIKE_LATIN, LOOKALIKE_CYRILLIC].map((map) => alias.replace(/[0-9]/g, (d) => map[d] ?? d));
+  const blocked = spellings.some((plain) => BLOCKED.some((w) => plain.includes(w)) || BLOCKED_START.some((w) => plain.startsWith(w)));
+  return blocked ? 'BLOCKED_ALIAS' : null;
 }
 
 // ---------------------------------------------------------------- ranking

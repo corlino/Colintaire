@@ -37,6 +37,15 @@ describe('/api/scores', () => {
     expect((await (await handleScores(get('trini'), d)).json()) as BoardResponse).toEqual({ mode: 'trini', entries: [] });
   });
 
+  it('stores and returns a Russian name intact', async () => {
+    const d = deps();
+    expect((await handleScores(post(game(won, { alias: 'ЁЖИК7' })), d)).status).toBe(201);
+    const list = (await (await handleScores(get('classic'), d)).json()) as BoardResponse;
+    expect(list.entries[0]!.alias).toBe('ЁЖИК7');
+    const mixed = await handleScores(post(game(second, { alias: 'СOLIN' })), d);
+    expect([mixed.status, await mixed.json()]).toEqual([400, { error: 'MIXED_ALIAS' }]);
+  });
+
   it('keeps one board per mode, Vegas ranked by balance', async () => {
     const d = deps();
     const v = (balance: number, alias: string, g = vegas) => handleScores(post(game(g, { mode: 'vegas', balance, alias })), d);

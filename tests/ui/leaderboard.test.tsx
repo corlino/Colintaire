@@ -95,6 +95,18 @@ describe('submitting a win', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('takes Russian names in capitals and explains a mixed-alphabet name', () => {
+    winGame();
+    render(<WinModal />);
+    const box = screen.getByRole('textbox');
+    fireEvent.change(box, { target: { value: 'ёжик7' } });
+    expect(box).toHaveValue('ЁЖИК7');
+    fireEvent.change(box, { target: { value: 'сolin' } }); // Cyrillic с
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Use English or Russian letters, not both.');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('says so when the game started before leaderboards', () => {
     store().loadGame({ ...newGame(1, 'classic'), status: 'won' });
     render(<WinModal />);

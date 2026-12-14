@@ -539,8 +539,10 @@ const MODES = [
 	"trini",
 	"vegas"
 ];
-/** Letter-lookalike digits, so "SH1T" is caught too. */
-const LOOKALIKE = {
+/** A valid name: 1–5 capitals (English or Russian, Ё included) and digits. */
+const ALIAS_PATTERN = /^[A-Z0-9А-ЯЁ]{1,5}$/;
+/** Letter-lookalike digits, so "SH1T" and "П0ЛЕ"-style spellings are caught too. */
+const LOOKALIKE_LATIN = {
 	"0": "O",
 	"1": "I",
 	"3": "E",
@@ -550,7 +552,13 @@ const LOOKALIKE = {
 	"8": "B",
 	"9": "G"
 };
-/** Blocked anywhere in the alias. */
+const LOOKALIKE_CYRILLIC = {
+	"0": "О",
+	"3": "З",
+	"4": "Ч",
+	"6": "Б"
+};
+/** Blocked anywhere in the name. Includes Russian swear words spelled in English letters. */
 const BLOCKED = [
 	"FUCK",
 	"FUK",
@@ -581,21 +589,70 @@ const BLOCKED = [
 	"PORN",
 	"RETRD",
 	"TRANY",
-	"DYKE"
+	"DYKE",
+	"HUY",
+	"HUJ",
+	"XUY",
+	"PIZD",
+	"BLYA",
+	"BLJA",
+	"SUKA",
+	"SUKI",
+	"EBAL",
+	"EBAT",
+	"EBAN",
+	"EBLO",
+	"PIDOR",
+	"PIDAR",
+	"MUDAK",
+	"ZHOPA",
+	"GOVNO",
+	"ХУЙ",
+	"ХУЕ",
+	"ХУЁ",
+	"ХУЯ",
+	"ПИЗД",
+	"ЕБАЛ",
+	"ЕБАН",
+	"ЕБАТ",
+	"ЕБЛ",
+	"ЕБУ",
+	"ЕБИ",
+	"ЁБ",
+	"БЛЯ",
+	"СУКА",
+	"СУКИ",
+	"СУЧ",
+	"МУДАК",
+	"МУДИЛ",
+	"ПИДОР",
+	"ПИДАР",
+	"ПИДР",
+	"ГОВН",
+	"ДЕРЬМ",
+	"ЖОПА",
+	"ЖОПУ",
+	"ШЛЮХ",
+	"ГАНДО",
+	"ЗАЛУП",
+	"МАНДА",
+	"ДРОЧ",
+	"ЧМО"
 ];
-/** Short words blocked only as the whole alias or its start, so BASS and CLASS stay fine. */
+/** Short words blocked only as the whole name or its start, so BASS, CLASS and ГЛЕБ stay fine. */
 const BLOCKED_START = [
 	"ASS",
 	"TITS",
 	"CUM",
 	"SEX",
 	"ANAL",
-	"BOOB"
+	"BOOB",
+	"ЕБ"
 ];
 function aliasProblem(alias) {
-	if (!/^[A-Z0-9]{1,5}$/.test(alias)) return "BAD_ALIAS";
-	const plain = alias.replace(/[0-9]/g, (d) => LOOKALIKE[d] ?? d);
-	return BLOCKED.some((w) => plain.includes(w)) || BLOCKED_START.some((w) => plain.startsWith(w)) ? "BLOCKED_ALIAS" : null;
+	if (!ALIAS_PATTERN.test(alias)) return "BAD_ALIAS";
+	if (/[A-Z]/.test(alias) && /[А-ЯЁ]/.test(alias)) return "MIXED_ALIAS";
+	return [LOOKALIKE_LATIN, LOOKALIKE_CYRILLIC].map((map) => alias.replace(/[0-9]/g, (d) => map[d] ?? d)).some((plain) => BLOCKED.some((w) => plain.includes(w)) || BLOCKED_START.some((w) => plain.startsWith(w))) ? "BLOCKED_ALIAS" : null;
 }
 const cap = (n, max) => Math.min(Math.max(Math.round(n), 0), max);
 /**

@@ -25,6 +25,27 @@ describe('alias', () => {
   });
 });
 
+describe('Russian names (owner request 2026-12-13)', () => {
+  it('types Russian letters as capitals, Ё included, alongside numbers', () => {
+    expect(normalizeAlias('иван')).toBe('ИВАН');
+    expect(normalizeAlias('ёжик7')).toBe('ЁЖИК7');
+    expect(normalizeAlias('й'.normalize('NFD'))).toBe('Й'); // a decomposed Й becomes one letter
+    expect(normalizeAlias('мир!? 2024')).toBe('МИР20');
+  });
+  it('accepts Russian or English names, with numbers, but not the two alphabets mixed', () => {
+    expect(aliasProblem('ИВАН')).toBeNull();
+    expect(aliasProblem('ГЛЕБ')).toBeNull();
+    expect(aliasProblem('ОЛЯ22')).toBeNull();
+    expect(aliasProblem('12345')).toBeNull();
+    expect(aliasProblem('COLIN')).toBeNull();
+    expect(aliasProblem('СOLIN')).toBe('MIXED_ALIAS'); // Cyrillic С and О posing as English
+    expect(aliasProblem('иван')).toBe('BAD_ALIAS'); // must arrive in capitals
+  });
+  it('blocks common Russian swear words, in Cyrillic and in Latin spelling', () => {
+    for (const bad of ['ХУЙ', 'БЛЯ', 'СУКА', 'ПИЗДА', 'ЕБАЛ', 'ЗАЕБИ', 'ХУЁВ', 'SUKA', 'BLYA', 'PIZDA']) expect(aliasProblem(bad)).toBe('BLOCKED_ALIAS');
+  });
+});
+
 describe('ranking', () => {
   const e = (score: number, moves: number, timeMs: number) => rankValue('classic', { score, moves, timeMs, balance: null });
   it('Classic and Trini: higher score, then fewer moves, then faster time', () => {

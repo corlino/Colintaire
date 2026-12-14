@@ -11,6 +11,7 @@
  * defaults: a corrupt save must never stop the app launching.
  */
 import { assertInvariants, type Action, type GameMode, type GameState } from '../engine';
+import { ALIAS_PATTERN } from '../leaderboard/rules';
 import type { VegasLedger } from './session';
 import type { TimerState } from './timer';
 
@@ -142,7 +143,7 @@ export const validateGame: Validator<SavedGame> = (d) => {
   return { state, timer: { accumulatedMs: t.accumulatedMs, startedAt: null }, actions: isActionList(d.actions) ? d.actions : null };
 };
 
-export const validateAlias: Validator<string> = (d) => (typeof d === 'string' && /^[A-Z0-9]{1,5}$/.test(d) ? d : null);
+export const validateAlias: Validator<string> = (d) => (typeof d === 'string' && ALIAS_PATTERN.test(d) ? d : null);
 
 /** Read everything saved; each record falls back to null on its own. */
 export function loadAll(storage: Storage | null = defaultStorage()): Saved {

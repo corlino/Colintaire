@@ -54,6 +54,7 @@ export const saveAlias = (alias: string, storage = defaultStorage()) => save(sto
 export const ERROR_TEXT: Record<SubmitError | 'OFFLINE', string> = {
   BAD_REQUEST: 'Something went wrong sending this game.',
   BAD_ALIAS: 'Use 1 to 5 letters or numbers.',
+  MIXED_ALIAS: 'Use English or Russian letters, not both.',
   BLOCKED_ALIAS: 'Please choose a different user name.',
   NOT_WON: 'This game couldn’t be verified.',
   IMPLAUSIBLE_TIME: 'This game’s time couldn’t be verified.',
