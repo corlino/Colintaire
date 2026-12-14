@@ -51,6 +51,8 @@ const boardKey = (mode: GameMode) => `lb:${mode}`;
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const fail = (status: number, error: SubmitError) => json(status, { error });
+/** No database keys found. `reason` helps the owner tell this apart from a database error. */
+const notConfigured = () => json(503, { error: 'UNAVAILABLE', reason: 'NOT_CONFIGURED' });
 
 async function sha256(text: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -70,7 +72,7 @@ export async function handleScores(request: Request, deps: Deps): Promise<Respon
   if (request.method === 'GET') {
     const mode = new URL(request.url).searchParams.get('mode');
     if (!MODES.includes(mode as GameMode)) return fail(400, 'BAD_REQUEST');
-    if (!store) return fail(503, 'UNAVAILABLE');
+    if (!store) return notConfigured();
     const members = await store.top(boardKey(mode as GameMode), LEADERBOARD_SHOWN);
     const body: BoardResponse = { mode: mode as GameMode, entries: members.map(parseEntry).filter((e): e is LeaderboardEntry => e !== null) };
     return json(200, body);
@@ -89,7 +91,7 @@ export async function handleScores(request: Request, deps: Deps): Promise<Respon
   if (!sub) return fail(400, 'BAD_REQUEST');
   const checked = verifySubmission(sub);
   if (!checked.ok) return fail(checked.error === 'NOT_WON' || checked.error === 'IMPLAUSIBLE_TIME' ? 422 : 400, checked.error);
-  if (!store) return fail(503, 'UNAVAILABLE');
+  if (!store) return notConfigured();
 
   if (deps.ip) {
     const hits = await store.hit(`rate:${(await sha256(deps.ip)).slice(0, 16)}`, 3600);

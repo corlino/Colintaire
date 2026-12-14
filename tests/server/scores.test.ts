@@ -76,7 +76,8 @@ describe('/api/scores', () => {
   });
 
   it('answers 503 when no database is set up', async () => {
-    expect((await handleScores(get('classic'), deps({ store: null }))).status).toBe(503);
+    const res = await handleScores(get('classic'), deps({ store: null }));
+    expect([res.status, await res.json()]).toEqual([503, { error: 'UNAVAILABLE', reason: 'NOT_CONFIGURED' }]);
     expect((await handleScores(post(game()), deps({ store: null }))).status).toBe(503);
   });
 });
