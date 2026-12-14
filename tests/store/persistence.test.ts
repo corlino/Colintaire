@@ -67,6 +67,16 @@ describe('records (TAD §14)', () => {
     expect(loaded.timer).toEqual({ accumulatedMs: 1234, startedAt: null });
   });
 
+  it('keeps the action list, and treats saves from before leaderboards as unknown', () => {
+    const state = newGame(9, 'classic');
+    save(storage, KEYS.game, { state, timer: { accumulatedMs: 0, startedAt: null }, actions: [{ type: 'DRAW' }] });
+    expect(load(storage, KEYS.game, validateGame)!.actions).toEqual([{ type: 'DRAW' }]);
+    save(storage, KEYS.game, { state, timer: { accumulatedMs: 0, startedAt: null } });
+    expect(load(storage, KEYS.game, validateGame)!.actions).toBeNull();
+    save(storage, KEYS.game, { state, timer: { accumulatedMs: 0, startedAt: null }, actions: [42] });
+    expect(load(storage, KEYS.game, validateGame)!.actions).toBeNull();
+  });
+
   it('round-trips a reshuffled Trini game', () => {
     const state = applyAction(newGame(9, 'trini'), { type: 'RESHUFFLE', seed: 3 });
     if (!state.ok) throw new Error();

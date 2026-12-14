@@ -14,5 +14,6 @@ export {
   sameRef,
 } from './rules';
 export { applyAction } from './reducer';
+export { replay, type ReplayResult } from './replay';
 export { canUndo, classicScore, gameNet, undosLeft } from './selectors';
 export { assertInvariants, InvariantError } from './invariants';

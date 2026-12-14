@@ -204,6 +204,7 @@ function reshuffle(state: GameState, seed: number): Result {
       ...state,
       board: { ...state.board, tableau },
       moves: state.moves + 1,
+      classic: { ...state.classic, points: state.classic.points - CLASSIC_POINTS.reshufflePenalty },
       undo: { used: state.undo.used, history: [] },
     },
     events: [{ type: 'RESHUFFLED' }],

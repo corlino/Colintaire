@@ -17,7 +17,20 @@ export interface Settings {
   readonly lastMode: GameMode;
 }
 
-export type ModalName = 'appearance' | 'newGame' | 'win' | 'inspect' | 'reshuffle';
+export type ModalName = 'appearance' | 'newGame' | 'win' | 'inspect' | 'reshuffle' | 'leaderboard';
+
+/** What the leaderboard opens on: a mode's tab, and an entry to highlight (the one just submitted). */
+export interface LeaderboardView {
+  readonly mode: GameMode;
+  readonly highlightId: string | null;
+}
+
+/** A submission made from the win screen, so it shows as done if the screen is reopened. */
+export interface Submitted {
+  readonly dealId: number;
+  readonly entryId: string;
+  readonly rank: number | null;
+}
 
 /** Delay before the win modal appears after the last foundation move (TAD §11.2). */
 export const WIN_MODAL_DELAY = 400;
@@ -34,6 +47,13 @@ export interface GameStore {
   readonly dealId: number;
   /** False after restoring a saved game, so reopening the app does not replay the deal. */
   readonly animateDeal: boolean;
+  /**
+   * Every action applied since the deal, in order: the leaderboard server replays them to check a win.
+   * Null when the game's start is unknown (loaded by the dev hook, or saved before leaderboards).
+   */
+  readonly actions: readonly Action[] | null;
+  readonly leaderboard: LeaderboardView;
+  readonly submitted: Submitted | null;
 
   dispatch(action: Action): Result;
   startNewGame(mode: GameMode): void;
@@ -49,6 +69,9 @@ export interface GameStore {
   inspect(cardId: CardId): void;
   closeModal(): void;
   setPaused(reason: PauseReason, paused: boolean): void;
+  openLeaderboard(mode: GameMode, highlightId?: string | null): void;
+  /** Record a successful submission of the game on the board. */
+  markSubmitted(entryId: string, rank: number | null): void;
   /** Development/test only: load a specific game. */
   loadGame(game: GameState): void;
   /** Apply saved records at launch (TAD §14). Missing records keep their defaults. */
@@ -73,7 +96,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     clearTimeout(winTimeout);
     set((s) => {
       const pauseReasons = s.pauseReasons.filter((r) => r !== 'modal');
-      return withSyncedTimer({ ...s, ...extra, session, timer: TIMER_ZERO, pauseReasons, activeModal: null, dealId: s.dealId + 1, animateDeal: true });
+      return withSyncedTimer({ ...s, actions: [], ...extra, session, timer: TIMER_ZERO, pauseReasons, activeModal: null, dealId: s.dealId + 1, animateDeal: true });
     });
   };
 
@@ -86,11 +109,14 @@ export const useGameStore = create<GameStore>()((set, get) => {
     inspectCardId: null,
     dealId: 0,
     animateDeal: true,
+    actions: [],
+    leaderboard: { mode: 'classic', highlightId: null },
+    submitted: null,
 
     dispatch(action) {
       const result = applyAction(get().session.game, action);
       if (!result.ok) return result;
-      set((s) => withSyncedTimer({ ...s, session: { ...s.session, game: result.state } }));
+      set((s) => withSyncedTimer({ ...s, session: { ...s.session, game: result.state }, actions: s.actions && [...s.actions, action] }));
       if (result.state.status === 'won') {
         clearTimeout(winTimeout);
         winTimeout = setTimeout(() => get().openModal('win'), WIN_MODAL_DELAY);
@@ -141,8 +167,15 @@ export const useGameStore = create<GameStore>()((set, get) => {
         return withSyncedTimer({ ...s, pauseReasons });
       });
     },
+    openLeaderboard(mode, highlightId = null) {
+      set({ leaderboard: { mode, highlightId } });
+      get().openModal('leaderboard');
+    },
+    markSubmitted(entryId, rank) {
+      set((s) => ({ submitted: { dealId: s.dealId, entryId, rank } }));
+    },
     loadGame(game) {
-      deal({ ...get().session, game });
+      deal({ ...get().session, game }, { actions: null });
     },
     restore(saved) {
       clearTimeout(winTimeout);
@@ -158,6 +191,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
           settings,
           session: { ledger, game: saved.game.state },
           timer: saved.game.timer,
+          actions: saved.game.actions,
           pauseReasons,
           activeModal: won ? ('win' as const) : null,
           animateDeal: false,

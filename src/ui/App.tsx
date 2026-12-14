@@ -8,6 +8,7 @@ import { RotateOverlay } from './RotateOverlay';
 import { AppearanceModal } from './modals/AppearanceModal';
 import { InspectView } from './modals/InspectView';
 import { NewGameModal } from './modals/NewGameModal';
+import { LeaderboardModal } from './modals/LeaderboardModal';
 import { ReshuffleModal } from './modals/ReshuffleModal';
 import { WinModal } from './modals/WinModal';
 import { SHELL } from './shellSizes';
@@ -112,6 +113,7 @@ export function App() {
         {activeModal === 'win' && <WinModal key="win" />}
         {activeModal === 'inspect' && <InspectView key="inspect" />}
         {activeModal === 'reshuffle' && <ReshuffleModal key="reshuffle" />}
+        {activeModal === 'leaderboard' && <LeaderboardModal key="leaderboard" />}
       </AnimatePresence>
       <RotateOverlay />
     </div>

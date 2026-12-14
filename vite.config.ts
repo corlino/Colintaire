@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { scoresDevApi } from './server/devPlugin.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 // Vercel builds without a .git folder but exposes the commit in an env var.
@@ -21,6 +22,8 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // /api/scores from memory in dev and preview; Vercel serves api/scores.mjs in production.
+    scoresDevApi(),
     // Web manifest + precaching service worker (TAD §15.2–15.3, U26). Updates are applied by src/pwa.ts.
     VitePWA({
       registerType: 'prompt',

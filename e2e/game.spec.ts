@@ -170,7 +170,7 @@ test('playing the last cards wins and shows the final stats (AC 11)', async ({ p
   }
   const dialog = page.getByRole('dialog', { name: 'You Won' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('This game')).toBeVisible();
+  await expect(dialog.getByText('This game', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'New game' }).click();
   await expect(page.getByRole('dialog', { name: 'New Game' })).toBeVisible();
 });
@@ -272,7 +272,7 @@ test('Trini mode: Reshuffle shuffles the tableau and the game carries on', async
 
   await page.getByRole('button', { name: 'Reshuffle' }).click();
   const dialog = page.getByRole('dialog', { name: 'Reshuffle' });
-  await expect(dialog.getByText('Only cards in the tableau are affected')).toBeVisible();
+  await expect(dialog.getByText(/Only cards in the tableau are affected/)).toContainText('Costs 50 points');
   await dialog.getByRole('button', { name: 'Confirm' }).click();
   await expect(dialog).toBeHidden();
 

@@ -47,14 +47,18 @@ describe('Trini reshuffle (owner request)', () => {
     expect(ok(applyAction(s, RESHUFFLE(2))).board.tableau).not.toEqual(a);
   });
 
-  it('keeps the moves, score and time going: counts as one move, scores nothing', () => {
-    let s = depositNext(orderedStockState('trini'), 1); // ♠A on its foundation
+  it('counts as one move and costs 50 points (owner request 2026-12-13)', () => {
+    let s = depositNext(orderedStockState('trini'), 7); // ♠A–♠7 on the foundation: 70 points
     s = { ...s, board: { ...s.board, tableau: [cs('d05', 'H09'), cs('C10'), [], [], [], [], []] as unknown as GameState['board']['tableau'], stock: s.board.stock.slice(0, -2), waste: [] } };
-    const before = { moves: s.moves, score: classicScore(s) };
+    expect(classicScore(s)).toBe(70);
     const after = ok(applyAction(s, RESHUFFLE()));
-    expect(after.moves).toBe(before.moves + 1);
-    expect(classicScore(after)).toBe(before.score);
+    expect(after.moves).toBe(s.moves + 1);
+    expect(classicScore(after)).toBe(20);
     expect(after.board.foundations[0]).toEqual(s.board.foundations[0]);
+    // A second one takes the shown score to 0 (never below); points earned later pay the deficit off first.
+    const twice = ok(applyAction(after, RESHUFFLE(8)));
+    expect(classicScore(twice)).toBe(0);
+    expect(twice.classic.points - twice.classic.undoPenalty).toBe(-30);
   });
 
   it('cannot be undone, and moves before it cannot be undone either', () => {

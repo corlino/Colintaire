@@ -95,3 +95,67 @@ export function legalActions(state: GameState): Action[] {
 }
 
 export { assertInvariants };
+
+/**
+ * A simple greedy player for real deals: foundation moves first, then tableau moves
+ * that turn a card over or empty a pile, then waste to tableau, then draw/recycle.
+ * Returns the actions if it wins, null if it gets stuck. Used to find winnable seeds.
+ */
+export function playGreedy(seed: number, mode: GameMode, maxRecycles = 20): Action[] | null {
+  let state = newGame(seed, mode);
+  const actions: Action[] = [];
+  let recycles = 0;
+  const step = (a: Action) => {
+    const r = applyAction(state, a);
+    if (!r.ok) throw new Error(`greedy picked an illegal action: ${r.error}`);
+    state = r.state;
+    actions.push(a);
+  };
+  for (let guard = 0; guard < 5000 && state.status === 'playing'; guard++) {
+    const { board } = state;
+    const tops: { ref: PileRef; idx: number }[] = [
+      { ref: W, idx: board.waste.length - 1 },
+      ...board.tableau.map((p, i) => ({ ref: T(i), idx: p.length - 1 })),
+    ].filter((t) => t.idx >= 0);
+    const toFoundation = tops.flatMap(({ ref, idx }) => [0, 1, 2, 3].filter((f) => isLegalMove(board, ref, idx, F(f))).map((f) => ({ ref, idx, f })))[0];
+    if (toFoundation) {
+      step({ type: 'MOVE', from: toFoundation.ref, cardIndex: toFoundation.idx, to: F(toFoundation.f) });
+      continue;
+    }
+    let moved = false;
+    for (let from = 0; from < 7 && !moved; from++) {
+      const pile = board.tableau[from] as Card[];
+      const base = pile.findIndex((card) => card.faceUp);
+      if (base < 0) continue;
+      // Only useful moves: one that turns a card over, or a King run leaving a pile that still has cards under it.
+      if (base === 0) continue;
+      for (let to = 0; to < 7 && !moved; to++) {
+        if (isLegalMove(board, T(from), base, T(to))) {
+          step({ type: 'MOVE', from: T(from), cardIndex: base, to: T(to) });
+          moved = true;
+        }
+      }
+    }
+    if (moved) continue;
+    if (board.waste.length > 0) {
+      const to = [0, 1, 2, 3, 4, 5, 6].find((t) => isLegalMove(board, W, board.waste.length - 1, T(t)));
+      if (to !== undefined) {
+        step({ type: 'MOVE', from: W, cardIndex: board.waste.length - 1, to: T(to) });
+        continue;
+      }
+    }
+    if (board.stock.length > 0) step({ type: 'DRAW' });
+    else if (board.waste.length > 0 && recycles++ < maxRecycles) step({ type: 'RECYCLE' });
+    else return null;
+  }
+  return state.status === 'won' ? actions : null;
+}
+
+/** The first seed from `start` that the greedy player wins, with its actions. */
+export function winnableSeed(mode: GameMode, start = 1): { seed: number; actions: Action[] } {
+  for (let seed = start; seed < start + 5000; seed++) {
+    const actions = playGreedy(seed, mode);
+    if (actions) return { seed, actions };
+  }
+  throw new Error('no winnable seed found');
+}

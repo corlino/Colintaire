@@ -135,3 +135,22 @@ describe('new game, restart and win', () => {
     expect(store().session).toBe(before);
   });
 });
+
+describe('action log (leaderboard)', () => {
+  it('records each applied action from the deal, and starts over on every new deal', () => {
+    store().startNewGame('classic');
+    expect(store().actions).toEqual([]);
+    store().dispatch({ type: 'DRAW' });
+    store().dispatch({ type: 'MOVE', from: { kind: 'waste' }, cardIndex: 99, to: { kind: 'foundation', index: 0 } }); // illegal: not recorded
+    store().dispatch({ type: 'UNDO' });
+    expect(store().actions).toEqual([{ type: 'DRAW' }, { type: 'UNDO' }]);
+    store().restartGame();
+    expect(store().actions).toEqual([]);
+  });
+
+  it('is unknown for a game loaded by the dev hook', () => {
+    store().loadGame(newGame(1, 'classic'));
+    store().dispatch({ type: 'DRAW' });
+    expect(store().actions).toBeNull();
+  });
+});

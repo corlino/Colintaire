@@ -1,3 +1,4 @@
+import { TrophyIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
 import type { GameMode } from '../../engine/types';
 import { useGameStore } from '../../store/gameStore';
@@ -5,15 +6,15 @@ import { vegasBalance } from '../../store/session';
 import { formatVegas } from '../format';
 import { ModalShell } from './ModalShell';
 
-/** Two-option segmented selector — never an on/off toggle (Style Guide 7.3). */
-function ModeSelector({ value, onChange }: { value: GameMode; onChange: (m: GameMode) => void }) {
+/** Segmented mode selector — never an on/off toggle (Style Guide 7.3). Also the leaderboard's tabs. */
+export function ModeSelector({ value, onChange, label = 'Game mode' }: { value: GameMode; onChange: (m: GameMode) => void; label?: string }) {
   const options: { mode: GameMode; label: string }[] = [
     { mode: 'classic', label: 'Classic' },
     { mode: 'vegas', label: 'Vegas' },
     { mode: 'trini', label: 'Trini' },
   ];
   return (
-    <div role="radiogroup" aria-label="Game mode" className="flex rounded-lg bg-black p-xs">
+    <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-black p-xs">
       {options.map(({ mode, label }) => {
         const selected = value === mode;
         return (
@@ -42,12 +43,25 @@ function ModeSelector({ value, onChange }: { value: GameMode; onChange: (m: Game
 export function NewGameModal() {
   const lastMode = useGameStore((s) => s.settings.lastMode);
   const balance = useGameStore((s) => vegasBalance(s.session));
-  const { closeModal, startNewGame, resetBalance } = useGameStore.getState();
+  const { closeModal, startNewGame, resetBalance, openLeaderboard } = useGameStore.getState();
   const [mode, setMode] = useState<GameMode>(lastMode); // U17: remembers the last mode
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   return (
-    <ModalShell title="New Game" onClose={closeModal}>
+    <ModalShell
+      title="New Game"
+      onClose={closeModal}
+      leading={
+        <button
+          type="button"
+          aria-label="Leaderboard"
+          onClick={() => openLeaderboard(mode)}
+          className="flex size-11 items-center justify-center rounded-md text-text-primary active:scale-96 focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <TrophyIcon className="size-7" strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      }
+    >
       <p className="mx-auto mt-lg max-w-[340px] text-center text-instruction">
         Select a game mode then press confirm to start a new game.
       </p>

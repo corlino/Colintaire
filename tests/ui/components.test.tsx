@@ -192,7 +192,7 @@ describe('Reshuffle pop-up', () => {
     const tableau = store().session.game.board.tableau;
     act(() => store().openModal('reshuffle'));
     render(<ReshuffleModal />);
-    expect(screen.getByText('Only cards in the tableau are affected')).toBeInTheDocument();
+    expect(screen.getByText(/Only cards in the tableau are affected/)).toHaveTextContent('Costs 50 points');
     expect(screen.queryByText('Costs $52 to deal')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(store().dealId).toBe(deal);

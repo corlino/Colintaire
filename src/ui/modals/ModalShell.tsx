@@ -6,9 +6,9 @@ import { createPortal } from 'react-dom';
 /**
  * Shared modal (TAD §11.2, Style Guide 7.1): portal into #modal-root, dark
  * blurred backdrop, bottom sheet with rounded top corners, close button
- * top-right, focus trap, Esc to close, role="dialog".
+ * top-right, focus trap, Esc to close, role="dialog". `leading` goes opposite the close button.
  */
-export function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function ModalShell({ title, onClose, leading, children }: { title: string; onClose: () => void; leading?: ReactNode; children: ReactNode }) {
   const reduce = useReducedMotion();
   const sheet = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -23,7 +23,7 @@ export function ModalShell({ title, onClose, children }: { title: string; onClos
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current();
       if (e.key !== 'Tab' || !el) return;
-      const focusable = [...el.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+      const focusable = [...el.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')];
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (!first || !last) return;
@@ -74,7 +74,8 @@ export function ModalShell({ title, onClose, children }: { title: string; onClos
           <h2 className="text-title">{title}</h2>
           <span className="h-px flex-1 bg-divider" />
         </div>
-        <div className="flex justify-end px-lg pt-sm">
+        <div className="flex items-center justify-between px-lg pt-sm">
+          {leading ?? <span />}
           <button
             type="button"
             aria-label="Close"

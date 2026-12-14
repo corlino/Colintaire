@@ -3,13 +3,14 @@
  *
  *   colintaire:settings:v1  { themeId, cardBackId, cardFaceId, lastMode }   on change
  *   colintaire:vegas:v1     { settled }                                     when the ledger changes
- *   colintaire:game:v1      { state: GameState, timer: TimerState }         debounced 250 ms, at once on hide
+ *   colintaire:game:v1      { state: GameState, timer: TimerState, actions } debounced 250 ms, at once on hide
+ *   colintaire:alias:v1     "ABCDE"                                         after a leaderboard submission
  *
  * Every read and write is wrapped in try/catch (private browsing, full quota).
  * A record that fails validation is discarded and the caller falls back to
  * defaults: a corrupt save must never stop the app launching.
  */
-import { assertInvariants, type GameMode, type GameState } from '../engine';
+import { assertInvariants, type Action, type GameMode, type GameState } from '../engine';
 import type { VegasLedger } from './session';
 import type { TimerState } from './timer';
 
@@ -17,6 +18,7 @@ export const KEYS = {
   settings: 'colintaire:settings:v1',
   vegas: 'colintaire:vegas:v1',
   game: 'colintaire:game:v1',
+  alias: 'colintaire:alias:v1',
 } as const;
 
 export const SCHEMA = 1;
@@ -33,6 +35,8 @@ export interface SavedGame {
   readonly state: GameState;
   /** Always stored halted: time while the app is closed never counts. */
   readonly timer: TimerState;
+  /** Actions since the deal, for leaderboard verification. Null in saves from before leaderboards. */
+  readonly actions: readonly Action[] | null;
 }
 
 export interface Saved {
@@ -115,6 +119,8 @@ export const validateVegas: Validator<VegasLedger> = (d) => {
 };
 
 const isCardIdList = (x: unknown) => Array.isArray(x) && x.every((v) => typeof v === 'string');
+/** Shape only: the server replays the list, so anything wrong there is caught when it matters. */
+const isActionList = (x: unknown): x is Action[] => Array.isArray(x) && x.every((a) => isObject(a) && typeof a.type === 'string');
 
 /** Shape check, then the engine's own invariants (52 unique cards, valid runs and foundations). */
 export const validateGame: Validator<SavedGame> = (d) => {
@@ -133,8 +139,10 @@ export const validateGame: Validator<SavedGame> = (d) => {
   const state = s as unknown as GameState;
   assertInvariants(state); // throws → caught in load() → record discarded
   for (const snap of state.undo.history) assertInvariants({ ...state, board: snap.board, status: snap.status });
-  return { state, timer: { accumulatedMs: t.accumulatedMs, startedAt: null } };
+  return { state, timer: { accumulatedMs: t.accumulatedMs, startedAt: null }, actions: isActionList(d.actions) ? d.actions : null };
 };
+
+export const validateAlias: Validator<string> = (d) => (typeof d === 'string' && /^[A-Z0-9]{1,5}$/.test(d) ? d : null);
 
 /** Read everything saved; each record falls back to null on its own. */
 export function loadAll(storage: Storage | null = defaultStorage()): Saved {

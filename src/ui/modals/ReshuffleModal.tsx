@@ -1,3 +1,4 @@
+import { CLASSIC_POINTS } from '../../engine/constants';
 import { useState } from 'react';
 import { RESHUFFLE_MARK } from '../../assets/registry';
 import { useGameStore } from '../../store/gameStore';
@@ -35,7 +36,13 @@ export function ReshuffleModal() {
           Confirm
         </button>
         {mode === 'vegas' && <p className="mt-md text-center text-text-secondary">Costs $52 to deal</p>}
-        {mode === 'trini' && <p className="mt-md text-center text-text-secondary">Only cards in the tableau are affected</p>}
+        {mode === 'trini' && (
+          <p className="mt-md text-center text-text-secondary">
+            Costs {CLASSIC_POINTS.reshufflePenalty} points
+            <br />
+            Only cards in the tableau are affected
+          </p>
+        )}
         <figure className="mt-2xl max-w-[400px] text-center">
           <blockquote className="text-instruction">&ldquo;{quote.text}&rdquo;</blockquote>
           <figcaption className="mt-lg text-instruction font-normal text-text-secondary">{quote.author}</figcaption>

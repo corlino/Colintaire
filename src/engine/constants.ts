@@ -17,6 +17,8 @@ export const CLASSIC_POINTS = {
   turnOver: 5,
   foundationToTableau: -15,
   undoPenalty: 5,
+  /** Trini only, per reshuffle (owner request 2026-12-13). Taken from points; undo can't reach past a reshuffle. */
+  reshufflePenalty: 50,
 } as const;
 
 /** Vegas scoring (PRD 6.2). */

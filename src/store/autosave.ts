@@ -20,7 +20,7 @@ export function startAutosave(storage: Storage | null = defaultStorage()): Autos
     clearTimeout(pending);
     pending = undefined;
     const s = useGameStore.getState();
-    const record: SavedGame = { state: s.session.game, timer: haltTimer(s.timer, Date.now()) };
+    const record: SavedGame = { state: s.session.game, timer: haltTimer(s.timer, Date.now()), actions: s.actions };
     save(storage, KEYS.game, record);
   };
 
