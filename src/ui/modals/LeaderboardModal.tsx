@@ -60,7 +60,7 @@ export function LeaderboardModal() {
             <thead>
               <tr className="text-left">
                 <th scope="col" className="w-8 py-sm font-normal text-stat-label">#</th>
-                <th scope="col" className="py-sm font-normal text-stat-label">Alias</th>
+                <th scope="col" className="py-sm font-normal text-stat-label">User</th>
                 {vegas ? (
                   <th scope="col" className="py-sm text-right font-normal text-stat-label">Balance</th>
                 ) : (

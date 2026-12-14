@@ -81,7 +81,7 @@ function SubmitScore() {
             setAlias(normalizeAlias(e.target.value));
             setError(null);
           }}
-          placeholder="ALIAS"
+          placeholder="USER"
           maxLength={5}
           autoComplete="nickname"
           autoCapitalize="characters"

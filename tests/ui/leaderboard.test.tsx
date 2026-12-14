@@ -91,7 +91,7 @@ describe('submitting a win', () => {
     render(<WinModal />);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'sh1t' } });
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Please choose a different alias.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Please choose a different user name.');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -110,11 +110,11 @@ describe('leaderboard', () => {
     );
     render(<LeaderboardModal />);
     expect(await screen.findByText('TRINI')).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['#', 'Alias', 'Score', 'Moves', 'Time']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['#', 'User', 'Score', 'Moves', 'Time']);
     expect(screen.getByText('1:35')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Vegas' }));
     expect(await screen.findByText('RICH')).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['#', 'Alias', 'Balance']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['#', 'User', 'Balance']);
     expect(screen.getByText('−$40')).toBeInTheDocument();
   });
 
