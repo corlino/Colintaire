@@ -155,6 +155,7 @@ function recycle(state: GameState): Result {
       ...state,
       board: { ...state.board, stock: newStock, waste: [] },
       moves: state.moves + 1,
+      classic: { ...state.classic, points: state.classic.points - CLASSIC_POINTS.recyclePenalty },
       undo: pushHistory(state),
     },
     events: [{ type: 'RECYCLED' }],

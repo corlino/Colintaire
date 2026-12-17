@@ -171,6 +171,37 @@ describe('undo (PRD 5.9, AC 13, 14, 17)', () => {
   });
 });
 
+describe('recycle penalty (owner request 2026-12-17)', () => {
+  it('costs 100 points in Classic and Trini; the score floors at 0', () => {
+    for (const mode of ['classic', 'trini'] as const) {
+      let s = depositNext(orderedStockState(mode), 13); // all spades: 130 points
+      s = ok(applyAction(s, DRAW)); // ♥A to the waste
+      s = { ...s, board: { ...s.board, stock: [] } };
+      expect(classicScore(s)).toBe(130);
+      s = ok(applyAction(s, RECYCLE));
+      expect(classicScore(s)).toBe(30);
+      s = ok(applyAction(s, DRAW));
+      s = ok(applyAction(s, RECYCLE));
+      expect(classicScore(s)).toBe(0);
+      expect(s.classic.points).toBe(-70);
+    }
+  });
+
+  it('is refunded by undoing the recycle, less the 5-point undo penalty', () => {
+    let s = stateWith({ waste: cs('S01') });
+    s = { ...s, classic: { points: 200, undoPenalty: 0 } };
+    s = ok(applyAction(s, RECYCLE));
+    expect(classicScore(s)).toBe(100);
+    s = ok(applyAction(s, UNDO));
+    expect(classicScore(s)).toBe(195);
+  });
+
+  it('leaves the Vegas balance alone', () => {
+    const s = ok(applyAction(stateWith({ waste: cs('S01') }, 'vegas'), RECYCLE));
+    expect(gameNet(s)).toBe(-52);
+  });
+});
+
 describe('Vegas payouts (PRD 6.2, FR-16/17, AC 15–16, 22)', () => {
   it('pays $5 per card into a foundation', () => {
     const s = depositNext(orderedStockState('vegas'), 11);

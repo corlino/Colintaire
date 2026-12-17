@@ -52,6 +52,8 @@ const CLASSIC_POINTS = {
 	turnOver: 5,
 	foundationToTableau: -15,
 	undoPenalty: 5,
+	/** Per pass back through the stock (owner request 2026-12-17). Undoing the recycle refunds it. */
+	recyclePenalty: 100,
 	/** Trini only, per reshuffle (owner request 2026-12-13). Taken from points; undo can't reach past a reshuffle. */
 	reshufflePenalty: 50
 };
@@ -419,6 +421,10 @@ function recycle(state) {
 				waste: []
 			},
 			moves: state.moves + 1,
+			classic: {
+				...state.classic,
+				points: state.classic.points - CLASSIC_POINTS.recyclePenalty
+			},
 			undo: pushHistory(state)
 		},
 		events: [{ type: "RECYCLED" }]
