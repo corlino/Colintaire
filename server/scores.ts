@@ -46,7 +46,12 @@ export const SUBMITS_PER_HOUR = 20;
 /** Largest request body accepted, in characters. */
 export const MAX_BODY = 200_000;
 
-const boardKey = (mode: GameMode) => `lb:${mode}`;
+/**
+ * Board keys carry a season. Bump it to start every board afresh; old boards stay
+ * in the database untouched. v2 (2026-12-17): the recycle penalty and negative scores.
+ */
+export const SEASON = 'v2';
+const boardKey = (mode: GameMode) => `lb:${SEASON}:${mode}`;
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });

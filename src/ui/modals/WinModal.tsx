@@ -4,7 +4,7 @@ import { aliasProblem, normalizeAlias } from '../../leaderboard/rules';
 import { useGameStore } from '../../store/gameStore';
 import { ERROR_TEXT, LeaderboardError, loadAlias, saveAlias, submissionFor, submitScore } from '../../store/leaderboard';
 import { vegasBalance } from '../../store/session';
-import { formatTime, formatVegas } from '../format';
+import { formatScore, formatTime, formatVegas } from '../format';
 import { ModalShell } from './ModalShell';
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -126,7 +126,7 @@ export function WinModal() {
             <Row label="Balance" value={formatVegas(vegasBalance(session))} />
           </>
         ) : (
-          <Row label="Score" value={String(classicScore(game))} />
+          <Row label="Score" value={formatScore(classicScore(game))} />
         )}
       </div>
       <SubmitScore />

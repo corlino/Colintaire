@@ -8,7 +8,7 @@ import { useGameStore } from '../../src/store/gameStore';
 import { CARD_BACKS, CARD_FACES, THEMES } from '../../src/assets/registry';
 import { App } from '../../src/ui/App';
 import { Board } from '../../src/ui/Board';
-import { formatTime, formatVegas } from '../../src/ui/format';
+import { formatScore, formatTime, formatVegas } from '../../src/ui/format';
 import { AppearanceModal } from '../../src/ui/modals/AppearanceModal';
 import { InspectView } from '../../src/ui/modals/InspectView';
 import { NewGameModal } from '../../src/ui/modals/NewGameModal';
@@ -30,6 +30,11 @@ describe('formatting (U16, TAD §11.1)', () => {
     expect(formatVegas(-52)).toBe('−$52');
     expect(formatVegas(51)).toBe('$51');
     expect(formatVegas(0)).toBe('$0');
+  });
+  it('formats a negative score with a true minus sign', () => {
+    expect(formatScore(-70)).toBe('−70');
+    expect(formatScore(680)).toBe('680');
+    expect(formatScore(0)).toBe('0');
   });
   it('formats time as m:ss, then h:mm:ss', () => {
     expect(formatTime(0)).toBe('0:00');

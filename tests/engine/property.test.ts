@@ -48,7 +48,7 @@ describe('engine properties', () => {
             }
             expect(gameNet(s)).toBe(5 * s.vegas.credited.length - 52);
             expect(s.vegas.everPaid.length).toBeGreaterThanOrEqual(before.vegas.everPaid.length);
-            expect(classicScore(s)).toBeGreaterThanOrEqual(0);
+            expect(classicScore(s)).toBe(s.classic.points - s.classic.undoPenalty);
           }
         },
       ),

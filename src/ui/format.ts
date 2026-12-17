@@ -7,6 +7,11 @@ export function formatVegas(amount: number): string {
   return amount < 0 ? `−$${abs}` : `$${abs}`;
 }
 
+/** Classic and Trini score: "680", "−70" with a true minus sign, like Vegas (U16). */
+export function formatScore(score: number): string {
+  return score < 0 ? `−${Math.abs(score)}` : String(score);
+}
+
 /** Elapsed time as m:ss, switching to h:mm:ss after an hour (TAD §11.1). */
 export function formatTime(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));

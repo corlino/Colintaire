@@ -53,6 +53,11 @@ describe('ranking', () => {
     expect(e(600, 150, 300_000)).toBeLessThan(e(600, 151, 60_000));
     expect(e(600, 150, 60_000)).toBeLessThan(e(600, 150, 61_000));
   });
+  it('ranks negative scores below every positive and zero score', () => {
+    expect(e(0, 400, 900_000)).toBeLessThan(e(-5, 10, 10_000));
+    expect(e(-5, 100, 60_000)).toBeLessThan(e(-300, 100, 60_000));
+    expect(Number.isSafeInteger(e(-99_999, 9_999, 99_999_000))).toBe(true);
+  });
   it('Vegas: higher balance first, negative balances included', () => {
     const v = (balance: number) => rankValue('vegas', { score: null, moves: 0, timeMs: 0, balance });
     expect(v(500)).toBeLessThan(v(208));

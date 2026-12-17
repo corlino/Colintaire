@@ -3,7 +3,7 @@ import type { GameMode } from '../../engine/types';
 import type { LeaderboardEntry } from '../../leaderboard/rules';
 import { useGameStore } from '../../store/gameStore';
 import { ERROR_TEXT, fetchBoard, LeaderboardError } from '../../store/leaderboard';
-import { formatTime, formatVegas } from '../format';
+import { formatScore, formatTime, formatVegas } from '../format';
 import { ModalShell } from './ModalShell';
 import { ModeSelector } from './NewGameModal';
 
@@ -83,7 +83,7 @@ export function LeaderboardModal() {
                       <td className="py-sm text-right">{formatVegas(e.balance ?? 0)}</td>
                     ) : (
                       <>
-                        <td className="py-sm text-right">{e.score}</td>
+                        <td className="py-sm text-right">{formatScore(e.score ?? 0)}</td>
                         <td className="py-sm text-right">{e.moves}</td>
                         <td className="py-sm text-right">{formatTime(e.timeMs / 1000)}</td>
                       </>

@@ -112,9 +112,10 @@ describe('Classic scoring (U1, U8)', () => {
     expect(ok(applyAction(s, { type: 'MOVE', from: F(1), cardIndex: 6, to: T(0) })).classic.points).toBe(5);
   });
 
-  it('floors the displayed score at 0', () => {
+  it('can go below 0 (owner request 2026-12-17, replaces U8)', () => {
     const s = stateWith({});
-    expect(classicScore({ ...s, classic: { points: 5, undoPenalty: 15 } })).toBe(0);
+    expect(classicScore({ ...s, classic: { points: 5, undoPenalty: 15 } })).toBe(-10);
+    expect(classicScore({ ...s, classic: { points: -100, undoPenalty: 0 } })).toBe(-100);
     expect(classicScore({ ...s, classic: { points: 40, undoPenalty: 10 } })).toBe(30);
   });
 });
@@ -172,7 +173,7 @@ describe('undo (PRD 5.9, AC 13, 14, 17)', () => {
 });
 
 describe('recycle penalty (owner request 2026-12-17)', () => {
-  it('costs 100 points in Classic and Trini; the score floors at 0', () => {
+  it('costs 100 points in Classic and Trini, and can take the score below 0', () => {
     for (const mode of ['classic', 'trini'] as const) {
       let s = depositNext(orderedStockState(mode), 13); // all spades: 130 points
       s = ok(applyAction(s, DRAW)); // ♥A to the waste
@@ -182,8 +183,7 @@ describe('recycle penalty (owner request 2026-12-17)', () => {
       expect(classicScore(s)).toBe(30);
       s = ok(applyAction(s, DRAW));
       s = ok(applyAction(s, RECYCLE));
-      expect(classicScore(s)).toBe(0);
-      expect(s.classic.points).toBe(-70);
+      expect(classicScore(s)).toBe(-70);
     }
   });
 

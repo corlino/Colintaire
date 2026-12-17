@@ -55,10 +55,9 @@ describe('Trini reshuffle (owner request)', () => {
     expect(after.moves).toBe(s.moves + 1);
     expect(classicScore(after)).toBe(20);
     expect(after.board.foundations[0]).toEqual(s.board.foundations[0]);
-    // A second one takes the shown score to 0 (never below); points earned later pay the deficit off first.
+    // A second one takes the score below 0.
     const twice = ok(applyAction(after, RESHUFFLE(8)));
-    expect(classicScore(twice)).toBe(0);
-    expect(twice.classic.points - twice.classic.undoPenalty).toBe(-30);
+    expect(classicScore(twice)).toBe(-30);
   });
 
   it('cannot be undone, and moves before it cannot be undone either', () => {

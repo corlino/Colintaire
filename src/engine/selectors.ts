@@ -1,9 +1,9 @@
 import { UNDO_LIMIT, VEGAS } from './constants';
 import type { GameState } from './types';
 
-/** Classic display score, floored at 0 (decision U8). */
+/** Classic and Trini score. Can go below 0 (owner request 2026-12-17, replacing U8's floor). */
 export function classicScore(state: GameState): number {
-  return Math.max(0, state.classic.points - state.classic.undoPenalty);
+  return state.classic.points - state.classic.undoPenalty;
 }
 
 /** Vegas net for one game: $5 × credited − $52 (PRD 6.2). Best +$208, worst −$52. */

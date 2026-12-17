@@ -98,15 +98,15 @@ export function aliasProblem(alias: string): 'BAD_ALIAS' | 'MIXED_ALIAS' | 'BLOC
 
 // ---------------------------------------------------------------- ranking
 
-const cap = (n: number, max: number) => Math.min(Math.max(Math.round(n), 0), max);
+const cap = (n: number, max: number, min = 0) => Math.min(Math.max(Math.round(n), min), max);
 
 /**
  * Sort key, lowest first. Classic and Trini: higher score, then fewer moves, then
- * faster time (whole seconds). Vegas: higher balance. Exact in a double: at most ~1e14.
+ * faster time (whole seconds); scores can be negative. Vegas: higher balance. Exact in a double: at most ~2e14.
  */
 export function rankValue(mode: GameMode, entry: Pick<LeaderboardEntry, 'score' | 'moves' | 'timeMs' | 'balance'>): number {
   if (mode === 'vegas') return -(entry.balance ?? 0);
-  return (99_999 - cap(entry.score ?? 0, 99_999)) * 1e9 + cap(entry.moves, 9_999) * 1e5 + cap(entry.timeMs / 1000, 99_999);
+  return (99_999 - cap(entry.score ?? 0, 99_999, -99_999)) * 1e9 + cap(entry.moves, 9_999) * 1e5 + cap(entry.timeMs / 1000, 99_999);
 }
 
 // ---------------------------------------------------------------- checking a submission

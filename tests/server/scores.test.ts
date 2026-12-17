@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { API_OUT, bundleApi } from '../../scripts/build-api.mjs';
 import { minPlausibleMs, type BoardResponse, type SubmitResponse } from '../../src/leaderboard/rules';
 import { memoryStore } from '../../server/memoryStore';
-import { handleScores, SUBMITS_PER_HOUR, type Deps } from '../../server/scores';
+import { handleScores, SEASON, SUBMITS_PER_HOUR, type Deps } from '../../server/scores';
 import { upstashStore } from '../../server/upstashStore';
 import { winnableSeed } from '../helpers';
 
@@ -35,6 +35,16 @@ describe('/api/scores', () => {
     const list = (await (await handleScores(get('classic'), d)).json()) as BoardResponse;
     expect(list.entries).toEqual([body.entry]);
     expect((await (await handleScores(get('trini'), d)).json()) as BoardResponse).toEqual({ mode: 'trini', entries: [] });
+  });
+
+  it('writes to the current season boards, so a new season starts empty', async () => {
+    const store = memoryStore();
+    await store.add('lb:classic', 1, JSON.stringify({ id: 'old', alias: 'OLD' }), 100); // a pre-season entry
+    const d = deps({ store });
+    expect((await (await handleScores(get('classic'), d)).json()) as BoardResponse).toEqual({ mode: 'classic', entries: [] });
+    await handleScores(post(game()), d);
+    expect(await store.top(`lb:${SEASON}:classic`, 10)).toHaveLength(1);
+    expect(await store.top('lb:classic', 10)).toHaveLength(1); // the old board is left alone
   });
 
   it('stores and returns a Russian name intact', async () => {

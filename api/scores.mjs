@@ -536,9 +536,9 @@ function replay(seed, mode, actions) {
 	};
 }
 // src/engine/selectors.ts
-/** Classic display score, floored at 0 (decision U8). */
+/** Classic and Trini score. Can go below 0 (owner request 2026-12-17, replacing U8's floor). */
 function classicScore(state) {
-	return Math.max(0, state.classic.points - state.classic.undoPenalty);
+	return state.classic.points - state.classic.undoPenalty;
 }
 const MODES = [
 	"classic",
@@ -660,14 +660,14 @@ function aliasProblem(alias) {
 	if (/[A-Z]/.test(alias) && /[А-ЯЁ]/.test(alias)) return "MIXED_ALIAS";
 	return [LOOKALIKE_LATIN, LOOKALIKE_CYRILLIC].map((map) => alias.replace(/[0-9]/g, (d) => map[d] ?? d)).some((plain) => BLOCKED.some((w) => plain.includes(w)) || BLOCKED_START.some((w) => plain.startsWith(w))) ? "BLOCKED_ALIAS" : null;
 }
-const cap = (n, max) => Math.min(Math.max(Math.round(n), 0), max);
+const cap = (n, max, min = 0) => Math.min(Math.max(Math.round(n), min), max);
 /**
 * Sort key, lowest first. Classic and Trini: higher score, then fewer moves, then
-* faster time (whole seconds). Vegas: higher balance. Exact in a double: at most ~1e14.
+* faster time (whole seconds); scores can be negative. Vegas: higher balance. Exact in a double: at most ~2e14.
 */
 function rankValue(mode, entry) {
 	if (mode === "vegas") return -(entry.balance ?? 0);
-	return (99999 - cap(entry.score ?? 0, 99999)) * 1e9 + cap(entry.moves, 9999) * 1e5 + cap(entry.timeMs / 1e3, 99999);
+	return (99999 - cap(entry.score ?? 0, 99999, -99999)) * 1e9 + cap(entry.moves, 9999) * 1e5 + cap(entry.timeMs / 1e3, 99999);
 }
 const isObj = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
 const isInt = (x) => typeof x === "number" && Number.isInteger(x);
@@ -760,7 +760,7 @@ function verifySubmission(sub) {
 		balance: null
 	};
 }
-const boardKey = (mode) => `lb:${mode}`;
+const boardKey = (mode) => `lb:v2:${mode}`;
 const json = (status, body) => new Response(JSON.stringify(body), {
 	status,
 	headers: {

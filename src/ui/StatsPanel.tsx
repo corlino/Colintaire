@@ -4,7 +4,7 @@ import { classicScore } from '../engine/selectors';
 import { useGameStore } from '../store/gameStore';
 import { vegasBalance } from '../store/session';
 import { elapsedMs } from '../store/timer';
-import { formatTime, formatVegas } from './format';
+import { formatScore, formatTime, formatVegas } from './format';
 
 /** Font step for a value: 5 characters fit at full size in the narrowest (iPhone SE) panel. */
 export function statValueClass(value: string): string {
@@ -55,7 +55,7 @@ export function StatsPanel({ width, seconds: fixedSeconds }: { width: number; /*
   const seconds = fixedSeconds ?? liveSeconds;
   const session = useGameStore((s) => s.session);
   const { game } = session;
-  const score = game.mode === 'vegas' ? formatVegas(vegasBalance(session)) : String(classicScore(game));
+  const score = game.mode === 'vegas' ? formatVegas(vegasBalance(session)) : formatScore(classicScore(game));
   return (
     <div className="mx-auto flex h-[68px] shrink-0 gap-md" style={{ width }}>
       <Stat label="Moves" icon={ArrowsPointingOutIcon} value={String(game.moves)} />
